@@ -63,6 +63,7 @@
     background: rgba(255,255,255,0.65);
     border-radius: 16px;
     padding: 10px 14px;
+    padding-right: 52px;
     margin-bottom: 14px;
     backdrop-filter: blur(4px);
   }
@@ -136,6 +137,93 @@
     60% { transform: translateX(-9px) rotate(-4deg); }
     80% { transform: translateX(9px) rotate(4deg); }
   }
+
+  /* ===== 부화(알→병아리) ===== */
+  .hatch { display: flex; flex-direction: column; align-items: center; }
+  .hatch-scene {
+    position: relative;
+    width: 150px;
+    height: 165px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .hatch-scene.shake { animation: shake 0.5s; }
+  .hatch-visual { position: relative; width: 130px; display: flex; justify-content: center; align-items: flex-end; }
+  .hatch-visual.pop { animation: hatchPop 0.65s cubic-bezier(.34,1.8,.6,1); }
+  @keyframes hatchPop { 0% { transform: scale(0.65); } 55% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+  .egg-svg { width: 116px; filter: drop-shadow(0 8px 9px rgba(0,0,0,0.14)); transform-origin: 50% 92%; }
+  .egg-svg.breathe { animation: breathe 2.8s ease-in-out infinite; }
+  .egg-svg.wobble { animation: wobble 0.65s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.045) translateY(-2px); } }
+  @keyframes wobble {
+    0%,100% { transform: rotate(0); }
+    25% { transform: rotate(-8deg); }
+    75% { transform: rotate(8deg); }
+  }
+  .crack {
+    stroke: #b07d2e; stroke-width: 2.6; fill: none;
+    stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 150; stroke-dashoffset: 150;
+    animation: drawCrack 0.6s ease forwards;
+  }
+  @keyframes drawCrack { to { stroke-dashoffset: 0; } }
+
+  .shell-svg { width: 116px; filter: drop-shadow(0 6px 7px rgba(0,0,0,0.13)); }
+  .shell-wrap { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 116px; }
+  .shell-top {
+    position: absolute; top: -6px; right: -6px; font-size: 26px;
+    animation: lid 2.4s ease-in-out infinite; transform-origin: bottom left;
+  }
+  @keyframes lid { 0%,100% { transform: rotate(8deg); } 50% { transform: rotate(20deg); } }
+
+  .chick-emoji {
+    position: absolute; left: 50%; bottom: 28px;
+    transform: translateX(-50%); font-size: 70px; line-height: 1;
+    filter: drop-shadow(0 5px 5px rgba(0,0,0,0.12));
+  }
+  .chick-emoji.peek { animation: peek 0.7s cubic-bezier(.34,1.7,.6,1), hopS 1.6s ease-in-out 0.7s infinite; }
+  .chick-emoji.stand { bottom: 34px; animation: hopS 1.5s ease-in-out infinite; }
+  .chick-emoji.active { bottom: 24px; font-size: 74px; animation: hopA 0.7s ease-in-out infinite; }
+  @keyframes peek {
+    0% { transform: translateX(-50%) translateY(26px) scale(0.4); opacity: 0; }
+    100% { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
+  }
+  @keyframes hopS { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-11px); } }
+  @keyframes hopA {
+    0%,100% { transform: translateX(-50%) translateY(0) rotate(-5deg); }
+    50% { transform: translateX(-50%) translateY(-16px) rotate(5deg); }
+  }
+  .sparkle { position: absolute; font-size: 18px; animation: twinkle 1s ease-in-out infinite; }
+  .sparkle.s1 { top: 6px; left: 4px; animation-delay: 0s; }
+  .sparkle.s2 { top: 18px; right: 2px; animation-delay: 0.4s; }
+  @keyframes twinkle { 0%,100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.25); } }
+
+  .hatch-ring {
+    position: absolute; top: 48%; left: 50%; width: 24px; height: 24px;
+    border-radius: 50%; border: 4px solid rgba(255,196,84,0.85);
+    transform: translate(-50%,-50%); pointer-events: none;
+    animation: hatchRing 0.65s ease-out forwards;
+  }
+  @keyframes hatchRing { 0% { opacity: 0.9; width: 18px; height: 18px; } 100% { opacity: 0; width: 175px; height: 175px; } }
+  .hatch-label {
+    margin-top: 8px; font-size: 13px; font-weight: 800;
+    padding: 4px 13px; border-radius: 999px;
+    background: rgba(255,255,255,0.72);
+    animation: fadeIn 0.4s ease;
+  }
+
+  /* ===== 음악 토글 ===== */
+  .mute-btn {
+    position: absolute; top: 14px; right: 14px; z-index: 60;
+    width: 42px; height: 42px; border-radius: 50%; border: none;
+    background: #fff; box-shadow: 0 3px 9px rgba(0,0,0,0.16);
+    font-size: 19px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.12s;
+  }
+  .mute-btn:active { transform: scale(0.9); }
 
   .story {
     background: rgba(255,255,255,0.6);
@@ -503,9 +591,11 @@ function Particles({ id }) {
   return <div className="particles" key={id}>{items}</div>;
 }
 
+const HHP_MAX = 150;
+
 // ===== HHP 바 =====
 function HHPBar({ hhp, accent }) {
-  const w = Math.max(0, Math.min(100, hhp));
+  const w = Math.max(0, Math.min(100, (hhp / HHP_MAX) * 100));
   return (
     <div className="topbar">
       <span className="hhp-label">생명력 HHP</span>
@@ -513,6 +603,118 @@ function HHPBar({ hhp, accent }) {
         <div className="hhp-fill" style={{ width: w + "%" }} />
       </div>
       <span className="hhp-num" style={{ color: accent }}>{Math.round(hhp)}</span>
+    </div>
+  );
+}
+
+// ===== 부화 단계 (알 → 병아리) =====
+const HATCH_STAGES = [
+  { max: 30,  kind: "egg",    label: "🥚 알이 따뜻해요" },
+  { max: 60,  kind: "crack",  label: "🐣 톡톡! 금이 가요" },
+  { max: 90,  kind: "peek",   label: "🐣 머리가 빼꼼!" },
+  { max: 120, kind: "chick",  label: "🐥 부화 성공!" },
+  { max: 150, kind: "active", label: "🐤 신나는 병아리!" },
+];
+function getHatchIdx(hhp) {
+  for (let i = 0; i < HATCH_STAGES.length; i++) {
+    if (hhp <= HATCH_STAGES[i].max) return i;
+  }
+  return HATCH_STAGES.length - 1;
+}
+
+// 알 SVG (금 여부에 따라 크랙 표시)
+function EggSvg({ cracked, wobble }) {
+  return (
+    <svg className={"egg-svg" + (wobble ? " wobble" : " breathe")} viewBox="0 0 140 170">
+      <defs>
+        <radialGradient id="eggGrad" cx="38%" cy="30%" r="78%">
+          <stop offset="0%" stopColor="#fffdf8" />
+          <stop offset="55%" stopColor="#fff0d4" />
+          <stop offset="100%" stopColor="#f2cf94" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="70" cy="162" rx="40" ry="8" fill="rgba(0,0,0,0.10)" />
+      <path d="M70 12 C100 12 116 60 116 100 C116 136 96 158 70 158 C44 158 24 136 24 100 C24 60 40 12 70 12 Z"
+            fill="url(#eggGrad)" stroke="#e6bd72" strokeWidth="2" />
+      <ellipse cx="54" cy="74" rx="8" ry="5.5" fill="#f0c886" opacity="0.55" />
+      <ellipse cx="88" cy="100" rx="6" ry="4" fill="#f0c886" opacity="0.5" />
+      <ellipse cx="66" cy="120" rx="5" ry="3.5" fill="#f0c886" opacity="0.45" />
+      <ellipse cx="50" cy="48" rx="9" ry="6" fill="#fffefb" opacity="0.6" />
+      {cracked && (
+        <polyline className="crack"
+          points="32,96 50,86 44,104 64,94 58,112 80,100 72,118 94,106" />
+      )}
+    </svg>
+  );
+}
+
+// 깨진 알껍데기 컵 (병아리 받침)
+function ShellSvg() {
+  return (
+    <svg className="shell-svg" viewBox="0 0 140 100">
+      <defs>
+        <radialGradient id="shellGrad" cx="40%" cy="20%" r="85%">
+          <stop offset="0%" stopColor="#fffdf8" />
+          <stop offset="60%" stopColor="#fff0d4" />
+          <stop offset="100%" stopColor="#f2cf94" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="70" cy="94" rx="40" ry="7" fill="rgba(0,0,0,0.10)" />
+      <path d="M22 14 L36 30 L50 14 L64 32 L78 12 L92 30 L106 14 L118 22
+               C118 64 98 92 70 92 C42 92 22 64 22 14 Z"
+            fill="url(#shellGrad)" stroke="#e6bd72" strokeWidth="2" />
+    </svg>
+  );
+}
+
+function Hatchling({ hhp, shake }) {
+  const idx = getHatchIdx(hhp);
+  const stage = HATCH_STAGES[idx];
+  const prev = useRef(idx);
+  const [ringId, setRingId] = useState(0);
+
+  useEffect(() => {
+    if (idx > prev.current) setRingId((r) => r + 1);
+    prev.current = idx;
+  }, [idx]);
+
+  let visual;
+  if (stage.kind === "egg") {
+    visual = <EggSvg cracked={false} wobble={false} />;
+  } else if (stage.kind === "crack") {
+    visual = <EggSvg cracked={true} wobble={true} />;
+  } else if (stage.kind === "peek") {
+    visual = (
+      <div className="shell-wrap">
+        <ShellSvg />
+        <span className="chick-emoji peek">🐣</span>
+      </div>
+    );
+  } else if (stage.kind === "chick") {
+    visual = (
+      <div className="shell-wrap">
+        <ShellSvg />
+        <span className="chick-emoji stand">🐥</span>
+      </div>
+    );
+  } else {
+    visual = (
+      <div className="shell-wrap">
+        <ShellSvg />
+        <span className="sparkle s1">✨</span>
+        <span className="sparkle s2">⭐</span>
+        <span className="chick-emoji active">🐤</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="hatch">
+      <div className={"hatch-scene" + (shake ? " shake" : "")}>
+        {ringId > 0 && <span className="hatch-ring" key={ringId} />}
+        <div className="hatch-visual pop" key={idx}>{visual}</div>
+      </div>
+      <div className="hatch-label" key={"l" + idx}>{stage.label}</div>
     </div>
   );
 }
@@ -589,7 +791,7 @@ function SimScreen({ stage, baby, hhp, setHHP, fireParticles, onDone }) {
     setPicked(idx);
     setIsCorrect(correct);
     if (correct) {
-      setHHP((h) => Math.min(100, h + 30));
+      setHHP((h) => Math.min(HHP_MAX, h + 30));
       fireParticles();
     } else {
       setHHP((h) => Math.max(0, h - 10));
@@ -618,7 +820,7 @@ function SimScreen({ stage, baby, hhp, setHHP, fireParticles, onDone }) {
 
       <div className="stage-area">
         <div className="bubble">{sim.signal}</div>
-        <div className={"character" + (shake ? " shake" : "")}>{character}</div>
+        <Hatchling hhp={hhp} shake={shake} />
       </div>
 
       <div className="story">{sim.story}</div>
@@ -687,7 +889,7 @@ function QuizScreen({ stage, baby, hhp, setHHP, fireParticles, onDone }) {
     setPicked(idx);
     setAnswered(true);
     if (idx === current.correct) {
-      setHHP((h) => Math.min(100, h + 20));
+      setHHP((h) => Math.min(HHP_MAX, h + 20));
       fireParticles();
     } else {
       setHHP((h) => Math.max(0, h - 5));
@@ -712,7 +914,7 @@ function QuizScreen({ stage, baby, hhp, setHHP, fireParticles, onDone }) {
 
       <div className="stage-area" style={{ margin: "14px 0" }}>
         <div className="bubble" style={{ fontSize: "15px" }}>Q{qi + 1}. {current.q}</div>
-        <div className="character" style={{ fontSize: "72px" }}>{stage.character}</div>
+        <Hatchling hhp={hhp} shake={false} />
       </div>
 
       <div className="choices">
@@ -751,18 +953,18 @@ function QuizScreen({ stage, baby, hhp, setHHP, fireParticles, onDone }) {
 // ===== 완료 화면 =====
 function CompleteScreen({ stage, baby, hhp, onRestart }) {
   const { theme } = stage;
-  const stars = hhp >= 90 ? 3 : hhp >= 60 ? 2 : 1;
+  const stars = hhp >= 120 ? 3 : hhp >= 70 ? 2 : 1;
   const starStr = "⭐".repeat(stars) + "☆".repeat(3 - stars);
 
   return (
     <div className="screen complete">
-      <div className="trophy">🏆</div>
+      <Hatchling hhp={hhp} shake={false} />
       <h2>{baby.name}이와 함께한<br/>육아 여행 완료! 🎉</h2>
       <p className="msg">실제 AI 인천육아코디로<br/>더 많은 육아 정보를 받아보세요</p>
 
       <div className="result-card">
         <div className="score-num" style={{ color: theme.accent }}>{Math.round(hhp)}</div>
-        <div className="score-label">최종 생명력 HHP</div>
+        <div className="score-label">최종 생명력 HHP (최대 {HHP_MAX})</div>
         <div className="stars">{starStr}</div>
       </div>
 
@@ -789,6 +991,11 @@ function App() {
   const [hhp, setHHP] = useState(50);
   const [particleId, setParticleId] = useState(0);
 
+  // 배경음악
+  const audioRef = useRef(null);
+  const [muted, setMuted] = useState(false);
+  const [musicStarted, setMusicStarted] = useState(false);
+
   const stage = baby ? STAGES[baby.section] : STAGES[1];
   const theme = stage.theme;
 
@@ -798,6 +1005,14 @@ function App() {
     setBaby(info);
     setHHP(50);
     setPhase("sim");
+    // 자동재생 정책: 사용자 클릭(시작하기) 시점에 재생 시작
+    const a = audioRef.current;
+    if (a) {
+      a.volume = 0.3;      // 볼륨 30%
+      a.muted = muted;
+      a.play().catch(() => {});
+    }
+    setMusicStarted(true);
   };
 
   const restart = () => {
@@ -805,6 +1020,14 @@ function App() {
     setHHP(50);
     setParticleId(0);
     setPhase("start");
+  };
+
+  const toggleMute = () => {
+    setMuted((m) => {
+      const nm = !m;
+      if (audioRef.current) audioRef.current.muted = nm;
+      return nm;
+    });
   };
 
   // 파티클 자동 정리
@@ -816,6 +1039,15 @@ function App() {
 
   return (
     <div className="app" style={{ background: phase === "start" ? "#f4ede4" : theme.bg }}>
+      {/* 배경음악 (GitHub 레포 루트의 music.mp3, 루프 재생) */}
+      <audio ref={audioRef} src="music.mp3" loop preload="auto" />
+      {musicStarted && (
+        <button className="mute-btn" onClick={toggleMute}
+          aria-label={muted ? "음악 켜기" : "음소거"} title={muted ? "음악 켜기" : "음소거"}>
+          {muted ? "🔇" : "🔊"}
+        </button>
+      )}
+
       <Particles id={particleId} />
 
       {phase === "start" && <StartScreen onStart={start} />}
